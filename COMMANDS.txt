@@ -1,0 +1,308 @@
+================================================================
+  ELANGO HOSTEL SMART MANAGEMENT SYSTEM — v2.0
+  Bharathiar University | Complete Setup & Run Guide
+================================================================
+
+WHAT'S INCLUDED
+---------------
+  ✅ Student Management (admissions, room allocation, no-due)
+  ✅ Fee Management (hostel fees, mess bills, Razorpay payments)
+  ✅ Complaint Portal (water, electricity, food, internet, cleaning)
+  ✅ Leave Management (apply, approve, reject)
+  ✅ Mess Management (weekly menu, mess bills, food feedback)
+  ✅ Notice Board (block-wise, year-wise, emergency)
+  ✅ Employee Management (cooking, mess, housekeeping, security…)
+  ✅ Employee Attendance (QR-based, bulk marking, monthly reports)
+  ✅ Student Attendance (QR-based, in/out tracking)
+  ✅ Warden Availability Status (visible to students)
+  ✅ Inventory / Stock Management (low stock alerts, suppliers)
+  ✅ Mess Committee (dynamic RBAC, add/remove/revive members)
+  ✅ Soft Delete + Revival (all major models)
+  ✅ Role-Based Access Control (Warden / Supervisor / Student)
+  ✅ Demo Mode (works WITHOUT backend — login works offline)
+
+================================================================
+REQUIREMENTS
+----------------------------------------------------------------
+  - Python 3.10+        → https://python.org
+  - Node.js 18+         → https://nodejs.org
+  - PostgreSQL 14+      → https://postgresql.org
+  - pip, npm
+================================================================
+
+STEP 1 — SETUP POSTGRESQL DATABASE
+----------------------------------------------------------------
+  Open pgAdmin or psql and run:
+
+    CREATE DATABASE elango_hostel_db;
+
+  (If postgres user already exists, this is enough)
+
+================================================================
+STEP 2 — BACKEND SETUP
+----------------------------------------------------------------
+  cd elango-hostel/backend
+
+  # Create virtual environment
+  python -m venv venv
+
+  # Activate
+  Windows:    venv\Scripts\activate
+  Mac/Linux:  source venv/bin/activate
+
+  # Install packages
+  pip install -r requirements.txt
+
+  # Create .env from template
+  cp .env.example .env
+
+  # EDIT .env — set your postgres password:
+  #   DB_PASSWORD=yourpassword
+
+  # Create all tables
+  python manage.py makemigrations accounts students rooms fees mess complaints notices leave nodue employees attendance inventory mess_committee
+  python manage.py migrate
+
+  # Load demo data (students, rooms, employees, inventory, committee…)
+  python manage.py shell < seed.py
+
+  # Start backend server
+  python manage.py runserver
+
+  Backend: http://localhost:8000
+  API Docs: http://localhost:8000/api/docs/
+  Admin Panel: http://localhost:8000/admin/
+
+================================================================
+STEP 3 — FRONTEND SETUP
+----------------------------------------------------------------
+  # Open a NEW terminal
+
+  cd elango-hostel/frontend
+
+  # Install packages
+  npm install
+
+  # Start React app
+  npm start
+
+  Frontend: http://localhost:3000
+
+================================================================
+STEP 4 — LOGIN
+----------------------------------------------------------------
+
+  Open http://localhost:3000 in browser
+
+  DEMO LOGIN (works even without backend running):
+
+  ┌─────────────┬──────────────┬────────────┐
+  │ Role        │ Username     │ Password   │
+  ├─────────────┼──────────────┼────────────┤
+  │ Warden      │ warden       │ warden123  │
+  │ Supervisor  │ supervisor   │ super123   │
+  │ Student     │ student001   │ student123 │
+  └─────────────┴──────────────┴────────────┘
+
+================================================================
+DAILY RUN COMMANDS (after first-time setup)
+----------------------------------------------------------------
+
+  Terminal 1 — Backend:
+    cd elango-hostel/backend
+    source venv/bin/activate   (or venv\Scripts\activate on Windows)
+    python manage.py runserver
+
+  Terminal 2 — Frontend:
+    cd elango-hostel/frontend
+    npm start
+
+================================================================
+FEATURE GUIDE — WHERE TO FIND THINGS
+----------------------------------------------------------------
+
+  WARDEN PORTAL (/warden):
+    Dashboard       → Overview stats, charts, quick actions
+    All Students    → View all registered students
+    Employees       → Employee list, roles, salary, attendance summary
+    Attendance      → Set warden availability status + view all reports
+    Inventory       → Full stock overview, low stock alerts
+    Fee Reductions  → Approve / Reject student fee reduction requests
+    Notices         → Post announcements to all/block/year
+    Reports         → Fee collection, complaints, occupancy charts
+
+  SUPERVISOR PORTAL (/supervisor):
+    Dashboard       → Pending actions, stats
+    Students        → Add/search/manage students (hostel ID auto-generated)
+    Rooms           → Create blocks/rooms, view occupancy
+    Fees            → Assign fees, view payment status, fee summary
+    Mess            → Update weekly menu (Mon–Sun, 4 meals/day)
+    Mess Committee  → Add/remove/revive students as committee members
+                      Change roles (Member → Secretary → Head)
+                      Soft delete → permissions auto-revoked
+                      Revival → permissions auto-restored (overwrite)
+    Complaints      → View all complaints, update status (Pending→Solved)
+    Leave           → Approve/Reject leave applications
+    Notices         → Post/delete notices
+    No-Due          → Generate digital no-due certificates
+    Employees       → Add/deactivate/revive employees
+                      Soft delete: employee deactivated (not erased)
+                      Revival: employee restored with all data
+    Attendance      → Mark employee attendance (bulk, per-role)
+                      View student hostel in/out records
+    Inventory       → Add stock items, record transactions (purchase/
+                      usage/wastage), low-stock alerts, supplier mgmt
+                      Soft delete items & suppliers, revive anytime
+
+  STUDENT PORTAL (/student):
+    Dashboard       → Room info, fee balance, notices, warden status
+    Fees & Payment  → View fee records, pay via Razorpay
+    My Attendance   → View check-in/out records + warden availability
+    Mess            → Today's menu, weekly timetable, rate food
+    Complaints      → Raise complaint (water/electricity/food/internet…)
+    Leave           → Apply for day leave / vacation / emergency leave
+    Fee Reduction   → Apply for scholarship concession
+    Mess Committee  → Dashboard, inventory view, suggestions
+                      (Only visible if added to committee by supervisor)
+
+================================================================
+SOFT DELETE & REVIVAL LOGIC
+----------------------------------------------------------------
+  All major records support soft delete (not hard delete):
+
+  ✅ Employees:
+     Deactivate → is_deleted=True, status='inactive'
+     Revive     → is_deleted=False, status='active'
+
+  ✅ Inventory Items:
+     Delete → is_deleted=True (hidden from active lists)
+     Revive → is_deleted=False (restored with full history)
+
+  ✅ Suppliers:
+     Same soft delete/revive pattern
+
+  ✅ Mess Committee Members:
+     Remove → is_deleted=True, permissions revoked instantly
+     Revive → is_deleted=False, permissions restored (overwrite)
+     Role change → update role at any time (member/secretary/head)
+
+================================================================
+API REFERENCE
+----------------------------------------------------------------
+  Auth:
+    POST /api/auth/login/                    Login
+    POST /api/auth/logout/                   Logout
+    GET  /api/auth/me/                       Current user
+
+  Students:    /api/students/
+  Rooms:       /api/rooms/     /api/rooms/blocks/  /api/rooms/allocations/
+  Fees:        /api/fees/      /api/fees/reductions/  /api/fees/summary/
+  Mess:        /api/mess/menu/ /api/mess/bills/    /api/mess/feedback/
+  Complaints:  /api/complaints/
+  Notices:     /api/notices/
+  Leave:       /api/leave/
+  No-Due:      /api/nodue/
+
+  Employees:   /api/employees/
+               /api/employees/<id>/delete/   (soft delete)
+               /api/employees/<id>/revive/   (revival)
+               /api/employees/attendance/    (attendance)
+               /api/employees/attendance/bulk/  (bulk mark)
+               /api/employees/attendance/summary/
+               /api/employees/salary/
+
+  Attendance:  /api/attendance/students/
+               /api/attendance/students/qr/  (QR scan endpoint)
+               /api/attendance/warden-status/
+               /api/attendance/warden-status/update/
+
+  Inventory:   /api/inventory/items/
+               /api/inventory/items/<id>/delete/   (soft delete)
+               /api/inventory/items/<id>/revive/   (revival)
+               /api/inventory/transactions/
+               /api/inventory/suppliers/
+               /api/inventory/low-stock/
+               /api/inventory/dashboard/
+
+  Mess Committee:
+               /api/mess-committee/
+               /api/mess-committee/members/
+               /api/mess-committee/members/<id>/remove/    (soft delete)
+               /api/mess-committee/members/<id>/revive/    (revival)
+               /api/mess-committee/members/<id>/change-role/
+               /api/mess-committee/members/my-status/
+               /api/mess-committee/meetings/
+               /api/mess-committee/suggestions/
+
+================================================================
+TROUBLESHOOTING
+----------------------------------------------------------------
+  Problem: Login shows error / can't connect
+  Fix:     Use demo credentials (works offline without backend)
+           warden / warden123 | supervisor / super123 | student001 / student123
+
+  Problem: makemigrations says "No changes detected"
+  Fix:     python manage.py makemigrations --empty appname
+           OR: python manage.py makemigrations employees attendance inventory mess_committee
+
+  Problem: pip install fails on Windows (psycopg2)
+  Fix:     pip install psycopg2-binary --break-system-packages
+
+  Problem: npm install fails
+  Fix:     node --version  (must be 18+)
+           npm cache clean --force && npm install
+
+  Problem: "Module not found" errors in React
+  Fix:     cd frontend && npm install
+
+  Problem: Database connection error
+  Fix:     Check .env DB_PASSWORD matches your PostgreSQL password
+           Check PostgreSQL service is running
+
+================================================================
+PROJECT FOLDER STRUCTURE
+----------------------------------------------------------------
+  elango-hostel/
+  ├── COMMANDS.txt          ← This file
+  ├── README.md
+  ├── backend/
+  │   ├── apps/
+  │   │   ├── accounts/         Custom User + JWT auth
+  │   │   ├── students/         Student profiles, hostel ID
+  │   │   ├── rooms/            Blocks, rooms, allocations
+  │   │   ├── fees/             Hostel fees, reductions
+  │   │   ├── mess/             Menu, bills, feedback
+  │   │   ├── complaints/       Complaint portal
+  │   │   ├── notices/          Notice board
+  │   │   ├── leave/            Leave management
+  │   │   ├── nodue/            No-due certificates
+  │   │   ├── employees/        Employee mgmt + salary + attendance
+  │   │   ├── attendance/       Student/supervisor/warden attendance
+  │   │   ├── inventory/        Stock items, transactions, suppliers
+  │   │   └── mess_committee/   Committee members, roles, suggestions
+  │   ├── elango_hostel/        Django settings, urls, wsgi
+  │   ├── manage.py
+  │   ├── seed.py               Demo data loader
+  │   ├── requirements.txt
+  │   └── .env.example
+  └── frontend/
+      └── src/
+          ├── assets/           bharathiar_logo.png + ilango_adigal.png
+          ├── components/       Layout (sidebar)
+          ├── context/          AuthContext (JWT + demo mode)
+          ├── services/         api.js (axios + offline mock data)
+          └── pages/
+              ├── auth/         Login
+              ├── warden/       Dashboard, Students, Employees,
+              │                 Attendance, Inventory, Reports, Notices
+              ├── supervisor/   Dashboard, Students, Rooms, Fees, Mess,
+              │                 MessCommittee, Complaints, Leave, Notices,
+              │                 NoDue, Employees, Attendance, Inventory
+              ├── student/      Dashboard, Fees, Mess, Complaints,
+              │                 Leave, Attendance, FeeReduction
+              └── mess_committee/ Dashboard, Inventory, Suggestions
+
+================================================================
+  Built for Elango Hostel, Bharathiar University, Coimbatore
+  Patron: Ilango Adigal (இளங்கோ அடிகள்)
+================================================================
